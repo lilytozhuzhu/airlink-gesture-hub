@@ -11,7 +11,11 @@ from uvicorn.protocols.http.h11_impl import H11Protocol
 from uvicorn.server import ServerState
 from websockets.client import ClientProtocol
 from websockets.uri import parse_uri
-from websockets.frames import OP_TEXT
+try:
+    from websockets.frames import OP_TEXT
+except ImportError:
+    from websockets.frames import Opcode
+    OP_TEXT = Opcode.TEXT
 from websockets.http11 import Response
 
 from phone_hub.server import make_app
