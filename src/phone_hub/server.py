@@ -212,11 +212,12 @@ class Hub:
                 self.event(**event,source=source,ms=ms,origin="vision")
         if sensor or "accel" in frame:
             with self.motion.lock:
+                before_samples = self.motion.samples
                 shake = self.motion.feed(frame,now,source)
                 if sensor:
                     self.motion_source = source
                     self.last_motion = self.motion.last
-                    if self.last_motion == now:
+                    if self.motion.samples != before_samples:
                         stats.motion.add(now)
             if shake:
                 self.event("shake",source,origin="motion")

@@ -16,6 +16,7 @@ class Motion:
         self.lock = threading.RLock()
         self.dead, self.full = 4, 55
         self.reverse = False
+        self.samples = 0
         self.reset()
 
     def reset(self, source=None):
@@ -49,6 +50,7 @@ class Motion:
             self.raw += math.remainder(direction-self.raw,360)
             self.angle = self.raw-self.offset
             self.last = now
+            self.samples += 1
         if "accel" in data and now-self.shaken > .65 and math.hypot(*data["accel"]) > 1.85:
             self.shaken = now
             return True

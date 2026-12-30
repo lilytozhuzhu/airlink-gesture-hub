@@ -31,13 +31,14 @@ def make_hub(custom_path=None):
 class StatsTests(unittest.TestCase):
     def test_separate_sequences_and_validity(self):
         h = make_hub()
-        for seq in (17,0,18,18,17):
-            h.ingest(dict(hand=skeleton(),seq=seq,infer_fps=13,infer_ms=30),PHONE)
-            h.ingest(dict(gravity=(1,0,0),seq=seq),PHONE)
-        h.ingest(dict(hand=[],seq=19),PHONE)
-        h.ingest(dict(gravity=(0,0,1),seq=21),PHONE)
-        h.ingest(dict(signal="button1"),PHONE)
-        s = h.state()["stats"]
+        with patch("phone_hub.server.time.monotonic", return_value=100.0):
+            for seq in (17,0,18,18,17):
+                h.ingest(dict(hand=skeleton(),seq=seq,infer_fps=13,infer_ms=30),PHONE)
+                h.ingest(dict(gravity=(1,0,0),seq=seq),PHONE)
+            h.ingest(dict(hand=[],seq=19),PHONE)
+            h.ingest(dict(gravity=(0,0,1),seq=21),PHONE)
+            h.ingest(dict(signal="button1"),PHONE)
+            s = h.state()["stats"]
         self.assertEqual((s["hand_hz"],s["valid_hand_hz"],s["motion_hz"]),(3,2,2))
         self.assertEqual((s["hand_loss"],s["motion_loss"]),(0,40))
         self.assertEqual((s["infer_fps"],s["infer_p95_ms"]),(13,30))
