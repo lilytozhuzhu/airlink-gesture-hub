@@ -1,0 +1,723 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#080e17">
+<link rel="manifest" href="/assets/app.webmanifest"><link rel="icon" href="/assets/icon.svg">
+<title>Phone Hub</title><style>
+*{box-sizing:border-box}
+body{color:#eaf3ff;background:#080e17;max-width:960px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px 30px;font:16px/1.45 system-ui;overflow-wrap:anywhere}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:8px 0;flex-wrap:wrap;min-width:0}
+button,input,select{border:1px solid #30465e;border-radius:13px;background:#17253a;color:inherit;padding:11px 12px;font:inherit;touch-action:manipulation;min-width:0;max-width:100%}
+button,select{flex:1 1 auto}button:active,.on{color:#061a1b;background:#65e6c3;border-color:#65e6c3}button:disabled{opacity:.65}
+header button{flex:none;padding:6px 10px}nav button{font-size:14px;padding:10px 4px;flex:1 1 0}
+#mode{width:100%;background:#ffcd74;color:#231b07;font-weight:750;position:sticky;top:0;z-index:4;border-color:#ffcd74}
+#mode.live{background:#54e5b1;color:#052c26;border-color:#54e5b1}
+h1{text-align:center;font:600 42px/1.15 system-ui;margin:6px 0}
+h3{margin:0 0 8px;font-size:17px}
+#link,b{color:#65e6c3}
+.status-strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.chip,.fsm-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid #2b415a;background:#101b2b;color:#bdd0ea;max-width:100%;overflow-wrap:anywhere}
+.chip.check{cursor:pointer;flex:none;padding:7px 11px;border-radius:12px;background:#17253a;color:#eaf3ff}
+.chip.check input{width:auto;margin:0;accent-color:#65e6c3}
+.fsm-pill.idle{border-color:#30465e;background:#101b2b;color:#b8c9e2}
+.fsm-pill.ready{border-color:#54e5b1;background:#0f4a3c;color:#a8ffe4;box-shadow:0 0 12px rgba(84,229,177,.35)}
+.fsm-pill.cooldown{border-color:#ffb86d;background:#452c12;color:#ffd7a3}
+.cockpit{display:block}
+.pane-right{display:flex;flex-direction:column;gap:0;min-width:0}
+.pane-left{min-width:0}
+.trigger-bar{order:1;background:#101b2b;border:1px solid #223148;border-radius:16px;padding:8px 10px;margin:8px 0}
+.trigger-bar .row{margin:0}
+.trigger-bar button{font-size:14px;padding:9px 8px}
+#secMotion{order:2}
+#round{order:3}
+#customCard{order:4}
+#secSpeed{order:5}
+body.tab-gesture #customCard{order:2}
+body.tab-gesture #round{order:4}
+body:not(.tab-gesture) .pane-left{display:none}
+#buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+#buttons button{min-height:clamp(70px,11vh,120px);font-size:clamp(15px,2.8vw,25px);font-weight:bold;padding:10px 6px;overflow-wrap:anywhere}
+small,p,summary{color:#aabbd4;font-size:14px}p{margin:7px 0}
+code{font:13px/1.4 monospace;color:#89ebd0;background:#0b1422;padding:2px 5px;border-radius:6px;overflow-wrap:anywhere}
+#black{position:fixed;inset:0;background:black;z-index:10;width:100%;height:100%;border:0;border-radius:0}
+#preview{position:relative;background:#050910;border-radius:18px;overflow:hidden;border:3px solid #22364d;transition:border-color .18s,box-shadow .18s}
+#preview[data-fsm="ready"]{border-color:#54e5b1;box-shadow:0 0 0 2px rgba(84,229,177,.35),0 0 22px rgba(84,229,177,.32)}
+#preview[data-fsm="cooldown"]{border-color:#ffb86d;box-shadow:0 0 0 2px rgba(255,184,109,.28)}
+video{display:block;width:100%;height:34vh;min-height:200px;object-fit:contain}
+#fsmPreview{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;max-width:92%;text-align:center;backdrop-filter:blur(4px);white-space:normal}
+#preview .row{position:absolute;bottom:8px;left:10px;right:10px;margin:0;font:600 13px monospace;flex-wrap:nowrap}
+#hoverTrack{position:absolute;left:0;right:0;bottom:0;height:5px;background:#071424aa;opacity:0;transition:opacity .12s}
+#hoverTrack.active{opacity:1}
+#hoverFill{height:100%;width:0%;background:#54e5b1;transition:width .08s linear}
+#preview span,#hit,#toast,#error:not(:empty){background:#071424cb;padding:6px 11px;border-radius:10px}
+#hit,#toast,#error{position:fixed;z-index:5;top:25%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92%;font-size:clamp(20px,5vw,38px);font-weight:bold;pointer-events:none;overflow-wrap:anywhere}
+#hit{position:absolute;top:30%;font-size:clamp(22px,5.5vw,48px);color:#81ffdc}
+#hit:empty,#toast:empty,#error:empty{display:none}#error{top:10%;color:#ffbd75;font-size:15px}
+input,progress,meter{width:100%;accent-color:#65e6c3}progress{display:block;height:9px;margin:6px 0}
+.card-box,#speed,#round{background:#101b2b;border:1px solid #223148;border-radius:18px;padding:12px 14px;margin:10px 0}
+#speed{white-space:pre-line;line-height:1.9;background:#0c1624}
+#round .row{margin:5px 0}#round input{padding:8px;flex:1 1 140px;max-width:100%}#rest{line-height:1.9}
+#customList{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.custom-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #293c56;border-radius:12px;background:#152336;transition:background .18s,border-color .18s}
+.custom-item.lit{background:#105449;border-color:#65e6c3}
+.custom-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 160px;min-width:0}
+.custom-meta strong{color:#eaf3ff;font-size:15px;overflow-wrap:anywhere}
+.custom-tag{font-size:12px;padding:2px 7px;border-radius:999px;background:#0d1827;border:1px solid #2c435f;color:#9bc0e0}
+.custom-btns{display:flex;gap:6px;flex:none}
+.custom-btns button{flex:none;padding:6px 11px;font-size:13px;border-radius:10px}
+.custom-btns button.danger{border-color:#6a3c3c;background:#2b1820;color:#ffc4c4}
+#customRecWrap{margin:6px 0}
+#customLastResult{min-height:18px;color:#89ebd0}
+#big{text-align:center;padding:5vh 0;color:#65e6c3;font-size:clamp(42px,9vw,104px);font-weight:700;overflow-wrap:anywhere}
+.viewer #round{font-size:clamp(20px,3.4vw,38px)}.viewer #round button{font-size:18px}
+.viewer #round input{font-size:20px}
+.viewer #sleep,.viewer nav,.viewer footer,.viewer .pane-left,.viewer .trigger-bar,.viewer #secMotion,.viewer #secSpeed,.viewer #customCard{display:none!important}
+details{margin-top:10px}#status{min-height:20px}
+.help-list{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+@media (min-width:760px) and (orientation:landscape){
+  body{max-width:1440px;padding:max(10px,env(safe-area-inset-top)) 16px 24px}
+  body:not(.viewer) nav{display:none}
+  body:not(.viewer) main.cockpit{display:grid;grid-template-columns:minmax(320px,46%) minmax(0,1fr);gap:16px;align-items:start}
+  body:not(.viewer) .pane-left{display:block;position:sticky;top:58px}
+  body:not(.viewer) #secGesture,
+  body:not(.viewer) #secMotion,
+  body:not(.viewer) #secSpeed{display:block}
+  body:not(.viewer) #secGesture{margin-top:0}
+  body:not(.viewer) .trigger-bar{margin-top:0;order:1}
+  body:not(.viewer) #secMotion{order:2}
+  body:not(.viewer) #round{order:3}
+  body:not(.viewer) #customCard{order:4}
+  body:not(.viewer) #secSpeed{order:5}
+  video{height:clamp(260px,50vh,520px)}
+  #buttons button{min-height:clamp(68px,10vh,108px)}
+}
+</style></head><body>
+<button id="mode" disabled>等待电脑状态</button>
+<header><small id="link">连接中</small><button id="watch">大字陪测</button><button id="sleep">黑屏待机</button></header>
+<div class="status-strip">
+<span id="fsmTop" class="fsm-pill idle">待机 IDLE</span>
+<span id="engineChip" class="chip">等待输入</span>
+<span id="presetChip" class="chip">核心 12 项</span>
+</div>
+<nav><button class="on">体感与按钮</button><button>隔空手势</button><button>局域网测速</button></nav>
+<div id="error" role="alert"></div><div id="toast" role="status"></div>
+<div id="big" hidden>等待命中</div>
+<main class="cockpit">
+<div class="pane-left">
+<section id="secGesture" hidden>
+<div id="preview" data-fsm="idle">
+<video autoplay muted playsinline id="video"></video>
+<div id="fsmPreview" class="fsm-pill idle">待机 IDLE</div>
+<div id="hit"></div>
+<div class="row"><span id="fps">— FPS</span><span id="rtt">WS RTT — ms</span></div>
+<div id="hoverTrack"><div id="hoverFill"></div></div>
+</div>
+<div class="row"><button id="cam">开启相机</button><button id="flip">切换前后</button><button id="load">加载手势</button></div>
+<p><small id="camera"></small> <small id="model">本机识别，只发送关键点</small></p>
+</section>
+</div>
+<div class="pane-right">
+<div class="trigger-bar">
+<div class="row">
+<button id="tmDirect" class="on" type="button">直触防连发</button>
+<button id="tmHover" type="button">悬停锁定</button>
+</div>
+</div>
+<section id="secMotion">
+<h1 id="angle">0°</h1><meter id="steer" min="-1" max="1"></meter>
+<p id="motion">横握设备，屏幕朝向自己。开启后点居中。</p>
+<div class="row">
+<button id="start">开启体感</button>
+<button onclick="config({center:true})">居中归零</button>
+<label class="chip check"><input type="checkbox" id="reverse">反转</label>
+</div>
+<div class="row"><span id="axisChip" class="chip">iOS 轴向已对齐</span></div>
+<div id="buttons"></div>
+</section>
+<div id="round">
+<div class="row"><strong id="progress">本轮已测 0 / 26</strong><input id="label" maxlength="64" aria-label="快照标签" placeholder="等待输入"></div>
+<progress id="bar" max="26" value="0"></progress>
+<div id="next"></div>
+<div class="row"><button id="new">开始新测试</button><button id="save">保存快照</button></div>
+<details><summary>只看剩余未测项</summary><div id="rest"></div></details>
+</div>
+<article id="customCard" class="card-box">
+<div class="row"><h3>自定义手势与手型校准</h3><small id="customCount">0 项</small></div>
+<div class="help-list">
+<input id="customName" type="text" maxlength="32" aria-label="自定义手势名称" placeholder="手势名称，如 双指并拢">
+<select id="customBase" aria-label="校准目标手势"></select>
+<input id="customAction" type="text" maxlength="64" aria-label="绑定快捷键或动作" placeholder="快捷键（可选），如 ctrl+c / volume_up">
+<button id="customRecBtn" type="button">开始录制（2.5 秒）</button>
+</div>
+<div id="customRecWrap" hidden>
+<progress id="customRecBar" max="1" value="0"></progress>
+<small id="customRecText"></small>
+</div>
+<small id="customLastResult"></small>
+<div id="customList"></div>
+</article>
+<section id="secSpeed" class="card-box" hidden>
+<h3>WebSocket 往返测速</h3>
+<div id="speed">等待开始</div>
+<p>目标 60 Hz。统计最近 600 次回复，超过 1 秒计超时。压力测速独立于手势和体感快照。</p>
+<button id="test">开始测速</button>
+</section>
+</div>
+</main>
+<footer>
+<details><summary>推理引擎、模型路径与模拟测试</summary>
+<label class="row">推理引擎<select id="engine"><option value="auto">自动</option><option>CPU</option><option>GPU</option></select></label>
+<p>自动优先 GPU，初始化失败回退 CPU。默认优先 GestureRecognizer，不可用时自动回退 HandLandmarker。</p>
+<label>模块<input id="modulePath" value="/assets/vision_bundle.mjs"></label>
+<label>WASM 目录<input id="wasm" value="/assets/wasm"></label>
+<label>模型<input id="task" value="/assets/gesture_recognizer.task"></label>
+<div class="row"><select id="gesture"></select><button onclick="signal($('gesture').value)">模拟触发</button></div>
+<small>模拟动作不打卡，执行模式会操作电脑。</small>
+<p id="httpFlagHint">小米平板 Chrome 免证书直开：打开 <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>，填入 <code id="httpOrigin"></code> 并重启浏览器。</p>
+</details>
+<p id="status"></p><small id="wake"></small><p>请保持前台。黑屏待机时轻触恢复。</p></footer>
+<button id="black" aria-label="退出黑屏" hidden></button>
+<script src="/assets/link.js?v=3"></script><script>
+const gravitySign=platformGravitySign(navigator.userAgent)
+$('axisChip').textContent=gravitySign<0?'Android 轴向已对齐':'iOS 轴向已对齐'
+$('httpOrigin').textContent=location.origin
+
+let viewer=new URLSearchParams(location.search).has('view'),tab=0
+const tabs=document.querySelectorAll('nav button')
+const sections=[$('secMotion'),$('secGesture'),$('secSpeed')]
+function layout(){
+  document.body.classList.toggle('viewer',viewer)
+  document.body.classList.toggle('tab-gesture',!viewer&&tab===1)
+  $('watch').textContent=viewer?'退出陪测':'大字陪测'
+  $('big').hidden=!viewer
+  tabs.forEach((b,i)=>b.classList.toggle('on',tab===i))
+  sections.forEach((s,i)=>s.hidden=viewer||i!==tab)
+}
+tabs.forEach((b,i)=>b.onclick=()=>{tab=i;layout()})
+let wakeLock
+async function wake(){
+  if(document.hidden||wakeLock&&!wakeLock.released)return
+  try{
+    wakeLock=await navigator.wakeLock.request('screen')
+    $('wake').textContent='已请求保持屏幕唤醒'
+  }catch{$('wake').textContent='未获屏幕常亮权限，请勿锁屏'}
+}
+$('sleep').onclick=()=>{$('black').hidden=false;wake()}
+$('black').onclick=()=>{$('black').hidden=true;wake()}
+wake()
+
+let active=false,lastMotion=0,motionSeq=0,handSeq=0
+function motion(e){
+  if(!active||document.hidden||viewer)return
+  const g=e.accelerationIncludingGravity,a=e.acceleration
+  if(!g||g.x==null||g.y==null)return
+  const msg={gravity:[g.x*gravitySign/9.81,g.y*gravitySign/9.81,(g.z||0)*gravitySign/9.81],seq:motionSeq++}
+  if(a&&a.x!=null)msg.accel=[a.x/9.81,a.y/9.81,a.z/9.81]
+  lastMotion=send(msg)?performance.now():0
+  if(!lastMotion)$('motion').textContent='体感发送失败'
+}
+function pauseMotion(){
+  removeEventListener('devicemotion',motion)
+  lastMotion=0
+  if(active)send({motion_off:true})
+  $('motion').textContent='体感已暂停'
+}
+$('reverse').onchange=e=>config({reverse:e.target.checked})
+$('start').onclick=async()=>{
+  if(active){
+    pauseMotion()
+    active=false
+    $('start').textContent='开启体感'
+    return
+  }
+  $('start').disabled=true
+  try{
+    if(!window.DeviceMotionEvent)throw Error('请使用已信任的 HTTPS 页面')
+    if(DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission()!=='granted')throw Error('体感未授权')
+    if(viewer||document.hidden)return
+    addEventListener('devicemotion',motion)
+    active=true
+    $('start').textContent='停止体感'
+    wake()
+  }catch(e){warn(e.message)}
+  finally{$('start').disabled=false}
+}
+setInterval(()=>{
+  if(active&&!document.hidden)$('motion').textContent=lastMotion&&performance.now()-lastMotion<1000?'体感推流中':'等待传感数据或连接'
+  $('status').textContent='本轮发送失败 '+sendDropped+' 次'
+},500)
+
+const video=$('video')
+let front=true,wanted=false,stream,detector,detectorKind=null,delegate,generation=0,callback,loading=0
+let previous=-1,lastFrame=0,fpsStart=0,frames=0,fps=null,hasLocal3d=false
+function updateEngineChip(remoteEngine,remoteHas3d){
+  if(detectorKind)$('engineChip').textContent=engineLabel(detectorKind,hasLocal3d||detectorKind==='gesture_recognizer')
+  else $('engineChip').textContent=engineLabel(remoteEngine,remoteHas3d)
+}
+function resetFrames(){
+  previous=-1
+  lastFrame=fpsStart=frames=0
+  fps=null
+  $('fps').textContent='— FPS'
+  if(callback!=null){
+    if(video.requestVideoFrameCallback)video.cancelVideoFrameCallback(callback)
+    else cancelAnimationFrame(callback)
+    callback=null
+  }
+}
+function stopCamera(){
+  generation++
+  resetFrames()
+  if(stream){
+    stream.getTracks().forEach(t=>t.stop())
+    send({camera_off:true})
+  }
+  stream=video.srcObject=null
+  $('cam').textContent='开启相机'
+  $('camera').textContent=''
+  if(detector)$('model').textContent=delegate+' · 等待相机'
+}
+async function startCamera(){
+  stopCamera()
+  const id=generation
+  wanted=true
+  $('cam').textContent='取消开启'
+  try{
+    if(!navigator.mediaDevices)throw Error('请用已信任的 HTTPS 访问相机')
+    const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:640}},audio:false})
+    if(id!==generation){next.getTracks().forEach(t=>t.stop());return}
+    stream=video.srcObject=next
+    const facing=next.getVideoTracks()[0].getSettings().facingMode
+    if(facing)front=facing==='user'
+    video.style.transform=front?'scaleX(-1)':'none'
+    await video.play()
+    if(id!==generation)return
+    $('cam').textContent='关闭相机'
+    $('camera').textContent=front?'前置 · 镜像':'后置'
+    schedule()
+  }catch(e){
+    if(id!==generation)return
+    wanted=false
+    stopCamera()
+    warn(e.message)
+  }
+}
+$('cam').onclick=()=>{if(wanted){wanted=false;stopCamera()}else startCamera()}
+$('flip').onclick=()=>{front=!front;startCamera()}
+function unload(){
+  loading++
+  resetFrames()
+  detector?.close()
+  detector=null
+  detectorKind=null
+  hasLocal3d=false
+  $('engine').disabled=$('load').disabled=false
+  $('load').textContent='加载手势'
+  $('model').textContent='已卸载模型'
+  updateEngineChip(lastState?.engine,lastState?.has_3d)
+  if(stream)send({camera_off:true})
+}
+async function createDetector(LandmarkerOrRecognizer,files,modelPath=$('task').value){
+  const create=delegate=>LandmarkerOrRecognizer.createFromOptions(files,{
+    baseOptions:{modelAssetPath:modelPath,delegate},runningMode:'VIDEO',numHands:1})
+  if($('engine').value!=='CPU'){
+    try{return [await create('GPU'),'GPU']}
+    catch{warn('GPU 初始化失败，改用 CPU')}
+  }
+  return [await create('CPU'),'CPU']
+}
+$('load').onclick=async()=>{
+  if(detector){unload();return}
+  const id=++loading
+  $('engine').disabled=$('load').disabled=true
+  $('model').textContent='加载中…'
+  try{
+    const {FilesetResolver,GestureRecognizer,HandLandmarker}=await import($('modulePath').value)
+    const files=await FilesetResolver.forVisionTasks($('wasm').value)
+    const taskPath=$('task').value
+    let model,backend,kind
+    if(GestureRecognizer&&!/hand_landmarker/i.test(taskPath)){
+      try{
+        ;[model,backend]=await createDetector(GestureRecognizer,files,taskPath)
+        kind='gesture_recognizer'
+      }catch(e){
+        if(id!==loading)return
+        if(!HandLandmarker)throw e
+        warn('GestureRecognizer 加载失败，自动回退 HandLandmarker')
+      }
+    }
+    if(!model){
+      if(!HandLandmarker)throw Error('未找到可用识别器')
+      const fallbackPath=/hand_landmarker/i.test(taskPath)?taskPath:'/assets/hand_landmarker.task'
+      ;[model,backend]=await createDetector(HandLandmarker,files,fallbackPath)
+      kind='hand_landmarker'
+    }
+    if(id!==loading){model.close();return}
+    detector=model
+    delegate=backend
+    detectorKind=kind
+    hasLocal3d=kind==='gesture_recognizer'
+    updateEngineChip(kind,hasLocal3d)
+    $('model').textContent=engineLabel(kind,hasLocal3d)+' · '+delegate+' · 已加载'
+    $('load').textContent='卸载手势'
+    schedule()
+  }catch(e){if(id===loading){unload();warn('加载失败 · '+e.message)}}
+  finally{if(id===loading)$('load').disabled=false}
+}
+function schedule(){
+  if(viewer||document.hidden||!stream||!detector||callback!=null)return
+  callback=video.requestVideoFrameCallback?video.requestVideoFrameCallback(detect):requestAnimationFrame(detect)
+}
+function detect(t){
+  callback=null
+  if(!stream||!detector||viewer||document.hidden)return
+  schedule()
+  if(video.readyState<2||!video.videoWidth||!video.videoHeight||video.currentTime===previous)return
+  previous=video.currentTime
+  const ts=performance.now()
+  try{
+    const res=detectorKind==='gesture_recognizer'?detector.recognizeForVideo(video,ts):detector.detectForVideo(video,ts)
+    const hand=res.landmarks?.[0]
+    const worldHand=res.worldLandmarks?.[0]
+    const topGesture=res.gestures?.[0]?.[0]
+    const canned=topGesture?{name:topGesture.categoryName,score:topGesture.score}:null
+    const handedness=res.handedness?.[0]?.[0]?.categoryName||null
+    if(worldHand&&worldHand.length===21)hasLocal3d=true
+    const infer_ms=performance.now()-ts
+    if(!fpsStart)fpsStart=ts
+    else frames++
+    let infer_fps
+    if(ts-fpsStart>=750){
+      fps=+(frames*1000/(ts-fpsStart)).toFixed(1)
+      infer_fps=fps
+      $('fps').textContent=fps+' FPS'
+      frames=0
+      fpsStart=ts
+    }
+    const round5=v=>+v.toFixed(5)
+    const sent=send({
+      points:hand?hand.map(p=>[round5(p.x),round5(p.y),1]):[],
+      world:worldHand?worldHand.map(p=>[round5(p.x),round5(p.y),round5(p.z)]):[],
+      canned,
+      handedness,
+      engine:detectorKind,
+      mirror:front,
+      ts,
+      infer_ms,
+      frameWidth:video.videoWidth,
+      frameHeight:video.videoHeight,
+      seq:handSeq++,
+      delegate,
+      infer_fps
+    })
+    lastFrame=sent?ts:0
+    const status3d=worldHand?.length===21?' + 3D':''
+    $('model').textContent=delegate+' · '+(sent?(hand?'已发送 21 点'+status3d:'等待手部入镜'):'发送失败')
+  }catch(e){unload();warn(e.message)}
+}
+
+const pending=new Map()
+let probing=false,counter=0,success=0,loss=0,samples=[],timer,started=0
+function ping(){
+  if(viewer||document.hidden)return
+  const id=++counter
+  if(send({type:'ping',id}))pending.set(id,performance.now())
+}
+function timeout(){
+  $('rtt').textContent='WS RTT — ms'
+  if(probing)loss++
+  else if(stream||active)send({type:'timeout'})
+}
+function pong(id){
+  if(!pending.has(id))return
+  const ms=performance.now()-pending.get(id)
+  pending.delete(id)
+  if(ms>1000){timeout();return}
+  $('rtt').textContent='WS RTT '+ms.toFixed(1)+' ms'
+  if(probing){
+    success++
+    samples.push(ms)
+    if(samples.length>600)samples.shift()
+  }else if(stream||active)send({type:'rtt',ms})
+}
+function report(){
+  const now=performance.now()
+  for(const [id,t] of pending)if(now-t>1000){timeout();pending.delete(id)}
+  if(lastFrame&&now-lastFrame>1200){
+    lastFrame=0
+    $('fps').textContent='— FPS'
+    $('model').textContent=delegate+' · 等待视频帧'
+  }
+  if(!probing)return
+  const arr=[...samples].sort((a,b)=>a-b),n=arr.length
+  send({type:'probe',replies:success,timeouts:loss,p95:n?+arr[Math.ceil(n*.95)-1].toFixed(1):null})
+  const pct=(100*loss/Math.max(1,success+loss)).toFixed(2)
+  $('speed').textContent='回包 '+success+' · '+(success*1000/(now-started)).toFixed(1)+' Hz\n超时 '+pct+' %'+(n?
+    '\n最小 '+arr[0].toFixed(1)+' ms\n平均 '+(arr.reduce((a,b)=>a+b,0)/n).toFixed(1)+' ms\nP95 '+arr[Math.ceil(n*.95)-1].toFixed(1)+' ms':'')
+}
+setInterval(report,200)
+setInterval(()=>{if(!probing&&!viewer&&socket?.readyState===1)ping()},1000)
+function stopProbe(){
+  probing=false
+  clearTimeout(timer)
+  pending.clear()
+  $('test').textContent='开始测速'
+}
+$('test').onclick=()=>{
+  report()
+  if(probing){stopProbe();return}
+  pending.clear()
+  probing=true
+  $('test').textContent='停止测速'
+  samples=[]
+  loss=success=0
+  started=performance.now()
+  let next=started
+  function cycle(){
+    ping()
+    next=Math.max(performance.now(),next+1000/60)
+    timer=setTimeout(cycle,Math.max(0,next-performance.now()))
+  }
+  cycle()
+}
+function suspend(){
+  pauseMotion()
+  stopCamera()
+  stopProbe()
+}
+function resume(){
+  if(document.hidden)return
+  wake()
+  if(viewer)return
+  if(active)addEventListener('devicemotion',motion)
+  if(wanted)startCamera()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
+addEventListener('pagehide',suspend)
+addEventListener('pageshow',e=>{if(e.persisted)resume()})
+
+let notice,hitTimer,lastHit,autoLabel='',progressKey='',lastState=null,lastCustomSig='',lastRecActive=false,lastCustomList=[],lastLabels={}
+function formatRecResult(res){
+  if(!res)return ''
+  if(typeof res==='string')return res
+  if(res.ok===false||res.error)return '录制未完成 · '+(res.error||res.message||'样本不足')
+  const name=res.label||res.name||res.id||''
+  const count=res.samples??res.collected
+  return '已保存 '+name+(count!=null?'（'+count+' 帧）':'')
+}
+function toast(text){
+  clearTimeout(notice)
+  $('toast').textContent=text
+  notice=setTimeout(()=>$('toast').textContent='',1500)
+}
+function feedback(data){
+  if(data.type==='saved'){toast('✓ 已保存 '+data.label);return}
+  if(data.type!=='receipt')return
+  const title=gestureTitle(data.name,lastCustomList,lastLabels)
+  const label=(lastLabels[data.name]&&$(data.name)?.textContent)||title
+  const note=['button4','button6','button5'].includes(data.name)?'未改电脑音量':'未操作电脑'
+  if(data.result==='观察')toast('✓ '+label+' 已收到（观察模式'+note+'）')
+  else if(data.result==='已执行')toast('✓ 已执行 '+label)
+  else warn(label+' · '+data.result)
+}
+function offline(){
+  lastMotion=lastFrame=0
+  pending.clear()
+  $('rtt').textContent='WS RTT — ms'
+  $('mode').disabled=true
+  $('mode').textContent='等待电脑状态'
+  $('mode').classList.remove('live')
+  if(active)$('motion').textContent='体感连接中断'
+  if(stream)$('model').textContent='连接中断'
+}
+function renderCustomList(list){
+  const items=Array.isArray(list)?list:[]
+  $('customCount').textContent=items.length+' 项'
+  const sig=JSON.stringify(items.map(g=>[g.id,g.label,g.base_gesture,g.action,g.samples,g.has_3d,g.updated_at]))
+  if(sig===lastCustomSig)return
+  lastCustomSig=sig
+  const nodes=items.map(g=>{
+    const row=document.createElement('div')
+    row.className='custom-item'
+    row.dataset.id=g.id||''
+    const meta=document.createElement('div')
+    meta.className='custom-meta'
+    const strong=document.createElement('strong')
+    strong.textContent=g.label||g.id
+    meta.append(strong)
+    const tag=document.createElement('span')
+    tag.className='custom-tag'
+    tag.textContent=g.base_gesture?'校准 · '+(names[g.base_gesture]?.[0]||g.base_gesture):'自定义'
+    meta.append(tag)
+    const dim=document.createElement('span')
+    dim.className='custom-tag'
+    dim.textContent=g.has_3d?'3D':'2D'
+    meta.append(dim)
+    if(g.samples!=null){
+      const sp=document.createElement('small')
+      sp.textContent=g.samples+' 帧'
+      meta.append(sp)
+    }
+    if(g.action){
+      const act=document.createElement('span')
+      act.className='custom-tag'
+      act.textContent=g.action
+      meta.append(act)
+    }
+    const btns=document.createElement('div')
+    btns.className='custom-btns'
+    const rerec=document.createElement('button')
+    rerec.type='button'
+    rerec.textContent='重录'
+    rerec.onclick=()=>{
+      $('customName').value=g.label||g.id||''
+      $('customBase').value=g.base_gesture||''
+      $('customAction').value=g.action||''
+      const payload={type:'custom_start',name:g.label||g.id,label:g.label||g.id,duration:2.5}
+      if(g.base_gesture)payload.base_gesture=g.base_gesture
+      if(g.action)payload.action=g.action
+      send(payload)
+    }
+    const del=document.createElement('button')
+    del.type='button'
+    del.className='danger'
+    del.textContent='删除'
+    del.onclick=()=>send({type:'custom_delete',id:g.id})
+    btns.append(rerec,del)
+    row.append(meta,btns)
+    return row
+  })
+  $('customList').replaceChildren(...nodes)
+}
+$('tmDirect').onclick=()=>config({trigger_mode:'direct'})
+$('tmHover').onclick=()=>config({trigger_mode:'hover_clutch'})
+$('customRecBtn').onclick=()=>{
+  if(lastRecActive){send({type:'custom_cancel'});return}
+  const rawName=$('customName').value.trim()
+  const base=$('customBase').value
+  const action=$('customAction').value.trim()
+  const label=rawName||(base?(names[base]?.[0]||base):'')
+  if(!label){warn('请先输入名称或选择校准目标');$('customName').focus();return}
+  const payload={type:'custom_start',name:label,label,duration:2.5}
+  if(base)payload.base_gesture=base
+  if(action)payload.action=action
+  send(payload)
+}
+function render(s,changed){
+  lastState=s
+  lastCustomList=Array.isArray(s.custom_gestures)?s.custom_gestures:[]
+  lastLabels=s.labels||{}
+  const r=s.session
+  $('mode').disabled=false
+  $('mode').textContent=s.execute?'执行模式 · 正在控制电脑':'观察模式 · 只识别，不操作电脑'
+  $('mode').classList.toggle('live',s.execute)
+  $('mode').onclick=()=>config({execute:!s.execute})
+  const originHttp=s.ip&&s.ports?.http?'http://'+s.ip+':'+s.ports.http:location.origin
+  if($('httpOrigin').textContent!==originHttp)$('httpOrigin').textContent=originHttp
+  const fsm=s.fsm||{state:'IDLE',hover_progress:0,ready_left:0,cooldown_left:0}
+  const fi=fsmLabel(fsm)
+  const readySuffix=fi.cls==='ready'&&typeof fsm.ready_left==='number'?' · '+Math.max(0,fsm.ready_left).toFixed(1)+'s':''
+  const fsmText=fi.text+readySuffix
+  for(const el of [$('fsmTop'),$('fsmPreview')]){
+    el.textContent=fsmText
+    el.className='fsm-pill '+fi.cls
+  }
+  $('preview').dataset.fsm=fi.cls
+  const hp=Math.max(0,Math.min(1,Number(fsm.hover_progress)||0))
+  $('hoverTrack').classList.toggle('active',hp>0)
+  $('hoverFill').style.width=(hp*100).toFixed(1)+'%'
+  updateEngineChip(s.engine,s.has_3d)
+  $('presetChip').textContent=presetLabels[s.preset]||s.preset||'—'
+  const tm=s.trigger_mode||fsm.trigger_mode||'direct'
+  $('tmDirect').classList.toggle('on',tm==='direct')
+  $('tmHover').classList.toggle('on',tm==='hover_clutch')
+  const rec=s.recording||{active:false}
+  lastRecActive=!!rec.active
+  $('customRecBtn').textContent=lastRecActive?'取消录制':'开始录制（2.5 秒）'
+  $('customRecBtn').classList.toggle('on',lastRecActive)
+  $('customRecWrap').hidden=!lastRecActive
+  if(lastRecActive){
+    const target=Math.max(1,Number(rec.target)||1)
+    const collected=Number(rec.collected)||0
+    const duration=Math.max(0.1,Number(rec.duration)||2.5)
+    const elapsed=Math.max(0,Number(rec.elapsed)||0)
+    $('customRecBar').value=Math.min(1,Math.max(elapsed/duration,collected/target))
+    const rem=Math.max(0,Number(rec.remaining)||0).toFixed(1)
+    $('customRecText').textContent='正在录制 '+(rec.label||rec.id||'')+' · 已采集 '+collected+' / '+target+' 帧 · 剩余 '+rem+'s'
+  }
+  $('customLastResult').textContent=formatRecResult(rec.last_result)
+  renderCustomList(lastCustomList)
+  if(changed){
+    pending.clear()
+    stopProbe()
+    resetFrames()
+    schedule()
+    $('rtt').textContent='WS RTT — ms'
+    $('hit').textContent=''
+    $('big').textContent='等待命中'
+    $('label').value=r.label
+    lastHit=null
+  }
+  if(autoLabel!==r.label){
+    if(!$('label').value||$('label').value===autoLabel)$('label').value=r.label
+    autoLabel=r.label
+  }
+  const key=r.remaining.join()+r.suggestion
+  if(key!==progressKey){
+    $('progress').textContent='本轮已测 '+r.coverage+' / 26'
+    $('bar').value=r.coverage
+    $('next').textContent=r.suggestion?'下一项 · '+names[r.suggestion].join('　'):
+      (r.coverage===26?'26 项全部打卡':'剩余手势已停用')
+    $('rest').textContent=r.remaining.map(k=>names[k][0]).join(' · ')||'已全部完成'
+    progressKey=key
+  }
+  if(s.hit&&lastHit!==s.hit.id){
+    lastHit=s.hit.id
+    const hitName=s.hit.label||gestureTitle(s.hit.name,lastCustomList,lastLabels)
+    const label='✓ '+hitName
+    $('big').textContent=$('hit').textContent=label
+    clearTimeout(hitTimer)
+    hitTimer=setTimeout(()=>$('hit').textContent='',1300)
+    const matchRow=[...$('customList').children].find(el=>el.dataset.id&&(el.dataset.id===s.hit.name||('custom:'+el.dataset.id)===s.hit.name))
+    if(matchRow){
+      matchRow.classList.add('lit')
+      clearTimeout(matchRow._litTimer)
+      matchRow._litTimer=setTimeout(()=>matchRow.classList.remove('lit'),700)
+    }
+  }
+  if(viewer){
+    if(!s.hit)$('big').textContent=s.motion.live?s.motion.angle.toFixed(1)+'°':'等待命中'
+    return
+  }
+  $('angle').textContent=s.motion.angle.toFixed(1)+'°'
+  $('steer').value=s.motion.steer
+  $('reverse').checked=!!s.motion.reverse
+  if(!$('buttons').childElementCount)for(const [name,title] of Object.entries(lastLabels)){
+    const btn=document.createElement('button')
+    btn.id=name
+    btn.textContent=title
+    btn.onclick=()=>signal(name)
+    $('buttons').append(btn)
+  }
+}
+function openLink(){
+  layout()
+  connect(viewer?'viewer':/iPhone/i.test(navigator.userAgent)?'iphone':'pad',render, pong,feedback,offline)
+}
+$('watch').onclick=()=>{
+  suspend()
+  unload()
+  wanted=active=false
+  $('start').textContent='开启体感'
+  viewer=!viewer
+  history.replaceState(null,'',viewer?'?view=1':location.pathname)
+  openLink()
+}
+$('new').onclick=()=>send({type:'new'})
+$('save').onclick=()=>send({type:'save',label:$('label').value})
+$('customBase').add(new Option('新增自定义手势',''))
+for(const [key,[title]] of Object.entries(names)){
+  $('gesture').add(new Option(title,key))
+  $('customBase').add(new Option('校准我的手型 · '+title,key))
+}
+openLink()
+</script></body></html>

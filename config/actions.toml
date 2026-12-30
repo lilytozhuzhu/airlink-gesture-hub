@@ -1,0 +1,50 @@
+# 修改后重启生效。启动总是观察模式。空字符串只亮灯。
+# 写法任选一种，等号左侧用下面已有的动作名，别重复定义。
+# fist = "ctrl+shift+s"
+# fist = { open = 'C:\路径\程序.lnk' }
+# fist = { exe = 'C:\路径\软件.exe', args = ["参数"] }
+# fist = { python = 'tools\我的脚本.py', args = [] }
+# pinch_drag 每次移动都会输出位移，绑定按键时请注意重复频率。
+[actions]
+fist = ""
+point_up = ""
+victory = ""
+three_fingers = ""
+four_fingers = ""
+open_palm = ""
+thumbs_up = "volume_up"
+thumbs_down = "volume_down"
+ok_sign = "play"
+pinch = ""
+call_me = ""
+push_forward = ""
+pull_back = ""
+grab_close = "mute"
+release_open = ""
+palm_flip = "alt+tab"
+swipe_left = "pageup"
+swipe_right = "pagedown"
+swipe_up = ""
+swipe_down = ""
+wave = ""
+finger_hook = ""
+hand_beckon = ""
+circle_cw = "volume_up"
+circle_ccw = "volume_down"
+pinch_drag = ""
+shake = ""
+button1 = "play"
+button2 = "prev"
+button3 = "next"
+button4 = "volume_down"
+button5 = "mute"
+button6 = "volume_up"
+
+# 平板按钮文字，动作在上方改。
+[buttons]
+button1 = "播放 / 暂停"
+button2 = "上一首"
+button3 = "下一首"
+button4 = "音量 -"
+button5 = "静音"
+button6 = "音量 +"

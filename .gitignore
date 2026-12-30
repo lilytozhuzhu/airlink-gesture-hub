@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local runtime, logs, and self-signed HTTPS certs (never commit)
+certs/
+logs/
+results/
+*.log
+*.key
+*.pem
+*.crt
+*.p12
+.env
+
+# Downloaded browser MediaPipe vendor assets (local-only, never commit)
+web/assets/vision_bundle.mjs
+web/assets/wasm/
+web/assets/hand_landmarker.task
+web/assets/gesture_recognizer.task
+
+# Local custom gesture templates (user-specific calibration data)
+config/custom_gestures.json
